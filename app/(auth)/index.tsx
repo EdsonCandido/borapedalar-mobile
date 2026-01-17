@@ -1,26 +1,25 @@
 import styles from '@/assets/styles/login.styles';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
 import COLORS from '@/constants/colors';
 import { useAuthStore } from '@/store/authStore';
 import { Link } from 'expo-router';
-import { Toast } from 'toastify-react-native';
 export default function Login() {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const { login: loginUser, isLoading } = useAuthStore();
+  const { login: loginUser, isLoading, isCheckingAuth } = useAuthStore();
 
   const handlerSubmit = async () => {
     const result = await loginUser(login, password);
 
     if (!result.success) {
-      Toast.error(String(result.err));
+      Alert.alert('Erro', result.message || 'Ocorreu um erro ao carregar');
     }
   };
 
@@ -34,6 +33,7 @@ export default function Login() {
     void onInit();
   }, []);
 
+  // if (isCheckingAuth) return null;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.container}>

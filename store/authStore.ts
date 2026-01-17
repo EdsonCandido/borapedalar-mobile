@@ -1,31 +1,29 @@
+import { tHttp } from '@/types/tGenerics';
+import { tUser } from '@/types/tUser';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
-interface User {
-  cod: number;
-  name: string;
-  login: string;
-  password?: string;
-}
 interface AuthStore {
-  user: null | User;
+  user: null | tUser;
   accessToken: null | string;
   refreshToken: null | string;
   isLoading: boolean;
-  setUser: (user: User) => void;
-  register: (newUser: Omit<User, 'cod'>) => Promise<{ success: boolean; err: string | null }>;
+  isCheckingAuth: boolean;
+  setUser: (user: tUser) => void;
+  register: (newUser: Omit<tUser, 'cod' | 'profileImage'>) => Promise<tHttp<tUser>>;
   checkAuth: () => Promise<void>;
   logout: () => Promise<void>;
-  login: (login: string, password: string) => Promise<{ success: boolean; err: string | null }>;
+  login: (login: string, password: string) => Promise<tHttp<tUser>>;
 }
 
-export const useAuthStore = create<AuthStore>((set) => ({
+export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
+  isLoading: false,
   accessToken: null,
   refreshToken: null,
-  isLoading: false,
-  setUser: (user: User) => set({ user }),
-  register: async (newUser: Omit<User, 'cod'>) => {
+  isCheckingAuth: true,
+  setUser: (user: tUser) => set({ user }),
+  register: async (newUser: Omit<tUser, 'cod' | 'profileImage'>) => {
     set({ isLoading: true });
 
     // const response = await http
@@ -40,11 +38,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
         refreshToken: 'refreshToken',
         user: { ...newUser, cod: 1 },
       },
-      err: null,
+      message: '',
     };
     if (!response.success) {
       set({ isLoading: false });
-      return { success: false, err: response.err };
+      return { data: null, message: response.message, success: false };
     }
 
     const { accessToken, refreshToken, user } = response.data;
@@ -57,22 +55,30 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
     set({ accessToken, refreshToken, user, isLoading: false });
 
-    return { success: response.success, err: response.err };
+    return { ...response, data: user };
   },
   checkAuth: async () => {
-    const userJson = await AsyncStorage.getItem('user');
-    const accessToken = await AsyncStorage.getItem('accessToken');
-    const refreshToken = await AsyncStorage.getItem('refreshToken');
+    set({ isCheckingAuth: true });
+    try {
+      const [userJson, accessToken, refreshToken] = await Promise.all([
+        AsyncStorage.getItem('user'),
+        AsyncStorage.getItem('accessToken'),
+        AsyncStorage.getItem('refreshToken'),
+      ]);
 
-    const user = userJson ? JSON.parse(userJson) : null;
+      const user = userJson ? JSON.parse(userJson) : null;
 
-    set({ user, accessToken, refreshToken });
+      set({ user, accessToken: accessToken || null, refreshToken: refreshToken || null, isCheckingAuth: false });
+    } catch (error) {
+      console.error('Error checking auth:', error);
+      set({ user: null, accessToken: null, refreshToken: null, isCheckingAuth: false });
+    }
   },
   logout: async () => {
-    // await AsyncStorage.removeItem('user');
-    // await AsyncStorage.removeItem('accessToken');
-    // await AsyncStorage.removeItem('refreshToken');
-    await AsyncStorage.getAllKeys().then((keys) => AsyncStorage.multiRemove(keys));
+    await AsyncStorage.removeItem('user');
+    await AsyncStorage.removeItem('accessToken');
+    await AsyncStorage.removeItem('refreshToken');
+
     set({ user: null, accessToken: null, refreshToken: null });
   },
   login: async (login: string, password: string) => {
@@ -83,17 +89,18 @@ export const useAuthStore = create<AuthStore>((set) => ({
     //   .catch((e) => ({ err: e.response?.data || e.message, data: null, success: false }));
     const response = {
       success: true,
+      message: '',
       data: {
         accessToken: 'accessToken',
         refreshToken: 'refreshToken',
-        user: { name: 'Edson', cod: 1, login: 'edson@gmail.com' },
+        user: { name: 'Edson', cod: 1, login: 'edson@gmail.com', profileImage: '', createdAt: new Date().toISOString() },
       },
-      err: null,
     };
 
     if (!response.success) {
       set({ isLoading: false });
-      return { success: false, err: response.err };
+
+      return { data: null, message: response.message, success: false };
     }
 
     const { accessToken, refreshToken, user } = response.data;
@@ -106,6 +113,6 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
     set({ accessToken, refreshToken, user, isLoading: false });
 
-    return { success: response.success, err: response.err };
+    return { data: user, message: response.message, success: response.success };
   },
 }));

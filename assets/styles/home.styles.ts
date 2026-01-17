@@ -119,6 +119,12 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: 'center',
   },
+  emptyIcon: {
+    borderWidth: 3,
+    borderColor: COLORS.textSecondary,
+    padding: 8,
+    borderRadius: 50,
+  },
   footerLoader: {
     marginVertical: 20,
   },

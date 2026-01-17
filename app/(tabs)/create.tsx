@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,7 +17,6 @@ import {
   View,
 } from 'react-native';
 import DateTimePickerModal from 'react-native-modal-datetime-picker';
-import { Toast } from 'toastify-react-native';
 
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
@@ -24,7 +24,6 @@ export default function Create() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState(2);
-  const [path, setPath] = useState<number>(5);
 
   const [eventDate, setEventDate] = useState(new Date());
   const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
@@ -40,7 +39,7 @@ export default function Create() {
       if (Platform.OS !== 'web') {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-          Toast.error('Precisamos da permissão para acessar a galeria');
+          Alert.alert('Erro', 'Precisamos da permissão para acessar a galeria');
           return;
         }
       }
@@ -102,27 +101,55 @@ export default function Create() {
 
   const handlerSubmit = async () => {
     setIsLoading(true);
+
+    if (title === '' || description === '' || image === null) {
+      Alert.alert('Atenção', 'Preencha todos os campos');
+      setIsLoading(false);
+      return;
+    }
+
+    const uriParts = image.split('.');
+    const fileType = uriParts[uriParts.length - 1];
+    const imageType = fileType ? `image/${fileType.toLowerCase()}` : 'image/jpeg';
+
+    const imageDataURL = `data:${imageType};base64,${imageBase64}`;
+
     const payload = {
       title,
       description,
       difficulty,
-      path,
       date: dateFormat(eventDate, 'yyyy-MM-dd'),
-      image: imageBase64,
+      image: imageDataURL,
     };
-
     console.log(payload);
     setTimeout(() => {
-      Toast.info('Evento criado com sucesso');
       setIsLoading(false);
     }, 2000);
+
+    const response = {
+      success: true,
+      data: {},
+      message: '',
+    };
+
+    setIsLoading(false);
+    if (response.success) {
+      Alert.alert('Sucesso', 'Evento criado com sucesso');
+      setTitle('');
+      setDescription('');
+      setDifficulty(3);
+      setImage(null);
+      setImageBase64(null);
+      router.push('/');
+    } else {
+      Alert.alert('Erro', response.message || 'Ocorreu um erro ao carregar');
+    }
   };
 
   const onInit = async () => {
     setTitle('');
     setDescription('');
     setDifficulty(2);
-    setPath(5);
     setImage(null);
     setImageBase64(null);
     setIsLoading(false);
@@ -210,6 +237,7 @@ export default function Create() {
                 onChangeText={setDescription}
                 autoCapitalize="sentences"
                 keyboardType="default"
+                inputMode="text"
                 multiline
               />
             </View>

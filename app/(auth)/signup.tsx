@@ -5,13 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Toast } from 'toastify-react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function Signup() {
   const router = useRouter();
 
-  const { user, setUser, register } = useAuthStore();
+  const { register } = useAuthStore();
 
   const [nome, setNome] = useState('');
   const [login, setLogin] = useState('');
@@ -25,11 +24,11 @@ export default function Signup() {
     const result = await register({ login, password, name: nome });
 
     if (!result.success) {
-      Toast.error(String(result.err));
+      Alert.alert('Erro', result.message || 'Ocorreu um erro ao carregar');
     }
 
     if (result.success) {
-      Toast.success('Cadastro realizado com sucesso');
+      Alert.alert('Sucesso', 'Cadastro realizado com sucesso');
       router.push('/(auth)');
     }
 

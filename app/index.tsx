@@ -1,17 +1,26 @@
 import { useAuthStore } from '@/store/authStore';
 import { Link } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import ToastManager from 'toastify-react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 export default function Index() {
   const { checkAuth } = useAuthStore();
 
   useEffect(() => {
     void checkAuth();
-  }, []);
+  }, [checkAuth]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void checkAuth();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [checkAuth]);
+
   return (
     <>
-      <ToastManager showCloseIcon={false} />
       <View style={styles.container}>
         <Text style={styles.title}>Edit app/index.tsx</Text>
         <Link href={'/(auth)'}> Login </Link>
